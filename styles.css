@@ -196,6 +196,12 @@ p {
   vertical-align: middle;
 }
 
+.wedding-hero-stage {
+    position: relative;
+    height: 230vh;
+    margin-top: -4px;
+}
+
 /* =========================================================
    HOMEPAGE INTRODUCTION
 ========================================================= */
