@@ -429,8 +429,9 @@ function initializeRSVP() {
 
 function initializeWeddingHero() {
 
-    const stage =
-        document.getElementById("hero-stage");
+const stage =
+    document.getElementById("hero-stage") ||
+    document.querySelector(".wedding-hero-stage");
 
     const sticky =
         document.querySelector(".wedding-hero-sticky");
