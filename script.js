@@ -1,4 +1,3 @@
-
 /* =========================================================
    KATY & MICHAEL
    COMPLETE WEDDING WEBSITE JAVASCRIPT
@@ -16,45 +15,40 @@
    1. SUPABASE CONNECTION
 ========================================================= */
 
-const SUPABASE_URL =
-    "https://pyxfwqtulqrpikkkubyx.supabase.co";
+const SUPABASE_URL = "https://pyxfwqtulqrpikkkubyx.supabase.co";
 
-const SUPABASE_ANON_KEY =
-    "sb_publishable_JaQdUZhFBgOSvWiOE2ANzA_aLzNy4vT";
+const SUPABASE_ANON_KEY = "sb_publishable_JaQdUZhFBgOSvWiOE2ANzA_aLzNy4vT";
 
 let supabaseClient = null;
 
-if (window.supabase) {
-
+if (window.supabase && typeof window.supabase.createClient === "function") {
     supabaseClient = window.supabase.createClient(
         SUPABASE_URL,
         SUPABASE_ANON_KEY
     );
-
 } else {
-
     console.error(
-        "Supabase failed to load. Check the Supabase CDN script."
+        "Supabase failed to load. Check that the Supabase CDN script loads before script.js."
     );
-
 }
 
 
 /* =========================================================
-   2. INITIALIZE WEBSITE FEATURES
+   2. START WEBSITE FEATURES
 ========================================================= */
 
-document.addEventListener("DOMContentLoaded", () => {
-
+function initializeWebsite() {
     initializeNavigation();
-
     initializeGallery();
-
     initializeRSVP();
-
     initializeWeddingHero();
+}
 
-});
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeWebsite, { once: true });
+} else {
+    initializeWebsite();
+}
 
 
 /* =========================================================
@@ -62,78 +56,40 @@ document.addEventListener("DOMContentLoaded", () => {
 ========================================================= */
 
 function initializeNavigation() {
-
-    const menuToggle =
-        document.querySelector(".menu-toggle");
-
-    const nav =
-        document.querySelector(".nav");
+    const menuToggle = document.querySelector(".menu-toggle");
+    const nav = document.querySelector(".nav");
 
     if (!menuToggle || !nav) return;
 
+    function closeMenu() {
+        nav.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.textContent = "☰";
+    }
 
-    menuToggle.addEventListener("click", () => {
+    menuToggle.addEventListener("click", (event) => {
+        event.stopPropagation();
 
-        const isExpanded =
-            menuToggle.getAttribute("aria-expanded") === "true";
+        const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
 
-        const newState = !isExpanded;
-
-        menuToggle.setAttribute(
-            "aria-expanded",
-            String(newState)
-        );
-
-        nav.classList.toggle("open", newState);
-
-        menuToggle.textContent =
-            newState ? "×" : "☰";
-
+        nav.classList.toggle("open", !isOpen);
+        menuToggle.setAttribute("aria-expanded", String(!isOpen));
+        menuToggle.textContent = isOpen ? "☰" : "×";
     });
-
-
-    // Close menu when a navigation link is selected.
 
     nav.querySelectorAll("a").forEach((link) => {
-
-        link.addEventListener("click", () => {
-
-            nav.classList.remove("open");
-
-            menuToggle.setAttribute(
-                "aria-expanded",
-                "false"
-            );
-
-            menuToggle.textContent = "☰";
-
-        });
-
+        link.addEventListener("click", closeMenu);
     });
-
-
-    // Close menu when clicking outside.
 
     document.addEventListener("click", (event) => {
-
-        if (
-            !nav.contains(event.target) &&
-            !menuToggle.contains(event.target)
-        ) {
-
-            nav.classList.remove("open");
-
-            menuToggle.setAttribute(
-                "aria-expanded",
-                "false"
-            );
-
-            menuToggle.textContent = "☰";
-
+        if (!nav.contains(event.target) && !menuToggle.contains(event.target)) {
+            closeMenu();
         }
-
     });
 
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenu();
+    });
 }
 
 
@@ -142,106 +98,51 @@ function initializeNavigation() {
 ========================================================= */
 
 function initializeGallery() {
-
-    const lightbox =
-        document.querySelector(".lightbox");
-
+    const lightbox = document.querySelector(".lightbox");
     if (!lightbox) return;
 
-    const largeImage =
-        lightbox.querySelector("img");
-
-    const closeButton =
-        lightbox.querySelector(".lightbox-close");
-
+    const largeImage = lightbox.querySelector("img");
+    const closeButton = lightbox.querySelector(".lightbox-close");
 
     if (!largeImage) return;
 
-
-    // Open gallery image.
+    function closeLightbox() {
+        lightbox.classList.remove("open");
+        lightbox.setAttribute("aria-hidden", "true");
+        largeImage.removeAttribute("src");
+        document.body.style.overflow = "";
+    }
 
     document.querySelectorAll(".photo-tile").forEach((tile) => {
-
         tile.addEventListener("click", () => {
-
-            const thumbnail =
-                tile.querySelector("img");
-
+            const thumbnail = tile.querySelector("img");
             if (!thumbnail) return;
 
-            const fullImage =
-                tile.dataset.full || thumbnail.src;
-
+            const fullImage = tile.dataset.full || thumbnail.currentSrc || thumbnail.src;
             if (!fullImage) return;
 
             largeImage.src = fullImage;
-
             largeImage.alt = thumbnail.alt || "Wedding photo";
 
             lightbox.classList.add("open");
-
             lightbox.setAttribute("aria-hidden", "false");
-
             document.body.style.overflow = "hidden";
-
         });
-
     });
-
-
-    // Close lightbox.
-
-    function closeLightbox() {
-
-        lightbox.classList.remove("open");
-
-        lightbox.setAttribute("aria-hidden", "true");
-
-        largeImage.src = "";
-
-        document.body.style.overflow = "";
-
-    }
-
 
     if (closeButton) {
-
-        closeButton.addEventListener(
-            "click",
-            closeLightbox
-        );
-
+        closeButton.addEventListener("click", closeLightbox);
     }
 
-
-    // Close when clicking outside image.
-
     lightbox.addEventListener("click", (event) => {
-
-        if (event.target === lightbox) {
-
-            closeLightbox();
-
-        }
-
+        if (event.target === lightbox) closeLightbox();
     });
-
-
-    // Close with Escape key.
 
     document.addEventListener("keydown", (event) => {
-
-        if (
-            event.key === "Escape" &&
-            lightbox.classList.contains("open")
-        ) {
-
+        if (event.key === "Escape" && lightbox.classList.contains("open")) {
             closeLightbox();
-
         }
-
     });
-
 }
 
 
@@ -250,197 +151,99 @@ function initializeGallery() {
 ========================================================= */
 
 function initializeRSVP() {
-
-    const rsvpForm =
-        document.getElementById("rsvp-form");
-
-    const formMessage =
-        document.getElementById("form-message");
+    const rsvpForm = document.getElementById("rsvp-form");
+    const formMessage = document.getElementById("form-message");
 
     if (!rsvpForm || !formMessage) return;
 
-    const saveButton =
-        rsvpForm.querySelector('[type="submit"]');
-
+    const saveButton = rsvpForm.querySelector('[type="submit"]');
 
     rsvpForm.addEventListener("submit", async (event) => {
-
         event.preventDefault();
-
-
-        // Validate form.
 
         if (!rsvpForm.reportValidity()) return;
 
-
-        // Check Supabase connection.
-
         if (!supabaseClient) {
-
             formMessage.textContent =
                 "The RSVP service is temporarily unavailable. Please try again later.";
-
             return;
-
         }
 
+        const formData = new FormData(rsvpForm);
+        const agreementCheckbox = rsvpForm.querySelector('[name="agreement"]');
 
-        // Collect form information.
-
-        const formData =
-            new FormData(rsvpForm);
-
-        const agreementCheckbox =
-            rsvpForm.querySelector('[name="agreement"]');
-
-
+        // Keep these column names aligned with the existing Supabase "rsvps" table.
         const rsvp = {
-
-            name: String(
-                formData.get("name") || ""
-            ).trim(),
-
-            guest_name: String(
-                formData.get("guestName") || ""
-            ).trim(),
-
-            phone: String(
-                formData.get("phone") || ""
-            ).trim(),
-
-            email: String(
-                formData.get("email") || ""
-            ).trim(),
-
+            name: String(formData.get("name") || "").trim(),
+            guest_name: String(formData.get("guestName") || "").trim(),
+            phone: String(formData.get("phone") || "").trim(),
+            email: String(formData.get("email") || "").trim(),
             attending: formData.get("attending"),
-
-            agreement: Boolean(
-                agreementCheckbox?.checked
-            )
-
+            agreement: Boolean(agreementCheckbox && agreementCheckbox.checked)
         };
 
-
-        // Validate agreement.
-
         if (!rsvp.agreement) {
-
             formMessage.textContent =
                 "Please accept the Rule Agreement before submitting.";
-
             return;
-
         }
-
-
-        // Validate attendance.
 
         if (!["yes", "no"].includes(rsvp.attending)) {
-
             formMessage.textContent =
                 "Please select whether you will be attending.";
-
             return;
-
         }
-
-
-        // Disable button while submitting.
 
         if (saveButton) {
-
             saveButton.disabled = true;
-
             saveButton.textContent = "SAVING...";
-
         }
 
-        formMessage.textContent =
-            "Submitting your RSVP...";
-
+        formMessage.textContent = "Submitting your RSVP...";
 
         try {
-
-            // Send RSVP to Supabase.
-
             const { error } = await supabaseClient
                 .from("rsvps")
                 .insert([rsvp]);
 
-
-            if (error) {
-
-                console.error(
-                    "SUPABASE RSVP ERROR:",
-                    error
-                );
-
-                throw error;
-
-            }
-
-
-            // Successful submission.
-
-            console.log(
-                "RSVP SUCCESSFULLY SUBMITTED:",
-                rsvp
-            );
+            if (error) throw error;
 
             formMessage.textContent =
                 "Thank you! Your RSVP has been received.";
 
             rsvpForm.reset();
 
-
+            console.log("RSVP successfully submitted.");
         } catch (error) {
-
-            console.error(
-                "RSVP SUBMISSION FAILED:",
-                error
-            );
+            console.error("RSVP submission failed:", error);
 
             formMessage.textContent =
                 "We couldn't save your RSVP. Please try again. If the problem continues, contact the couple.";
-
-
         } finally {
-
-            // Restore submit button.
-
             if (saveButton) {
-
                 saveButton.disabled = false;
-
                 saveButton.textContent = "SAVE RSVP";
-
             }
-
         }
-
     });
-
 }
 
 
-
 /* =========================================================
-   6. CINEMATIC WEDDING HERO ANIMATION
-   KATY & MICHAEL
+   6. CINEMATIC WEDDING HERO SCROLL ANIMATION
 ========================================================= */
 
 function initializeWeddingHero() {
-
     const stage = document.getElementById("hero-stage");
     const sticky = document.querySelector(".wedding-hero-sticky");
     const frame = document.getElementById("wedding-hero-frame");
-
     const topHeading = document.getElementById("hero-heading-top");
     const bottomHeading = document.getElementById("hero-heading-bottom");
     const hint = document.getElementById("scroll-hint");
 
+    // The animation is only initialized on pages containing the complete hero.
     if (!stage || !sticky || !frame || !topHeading || !hint) {
-        console.warn("Wedding hero elements could not be found.");
+        console.info("Wedding hero animation skipped: required hero elements were not found.");
         return;
     }
 
@@ -451,11 +254,7 @@ function initializeWeddingHero() {
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    let ticking = false;
-
-    /* -----------------------------------------
-       HELPERS
-    ----------------------------------------- */
+    let animationPending = false;
 
     function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
@@ -465,12 +264,7 @@ function initializeWeddingHero() {
         return value * value * (3 - 2 * value);
     }
 
-    /* -----------------------------------------
-       STARTING FRAME DIMENSIONS
-    ----------------------------------------- */
-
     function getStartingDimensions() {
-
         const width = window.innerWidth;
         const height = window.innerHeight;
 
@@ -497,106 +291,76 @@ function initializeWeddingHero() {
         };
     }
 
-    /* -----------------------------------------
-       UPDATE ANIMATION
-    ----------------------------------------- */
-
     function updateHero() {
+        animationPending = false;
 
-        ticking = false;
-
-        const rect = stage.getBoundingClientRect();
+        const stageRect = stage.getBoundingClientRect();
 
         const travelDistance = Math.max(
             1,
             stage.offsetHeight - window.innerHeight
         );
 
-        // Calculate scroll position within the hero section.
-
+        // Progress is 0 at the start of the hero section and 1 at its end.
         const scrollProgress = clamp(
-            -rect.top / travelDistance,
+            -stageRect.top / travelDistance,
             0,
             1
         );
 
-        const progress = smoothStep(scrollProgress);
-
+        const easedProgress = smoothStep(scrollProgress);
         const start = getStartingDimensions();
 
-        const endWidth = window.innerWidth;
-        const endHeight = window.innerHeight;
+        const frameWidth =
+            start.width + (window.innerWidth - start.width) * easedProgress;
 
-        // Calculate frame dimensions.
+        const frameHeight =
+            start.height + (window.innerHeight - start.height) * easedProgress;
 
-        const width =
-            start.width + (endWidth - start.width) * progress;
+        const framePadding = start.padding * (1 - easedProgress);
 
-        const height =
-            start.height + (endHeight - start.height) * progress;
-
-        const padding =
-            start.padding * (1 - progress);
-
-        /* -------------------------------------
-           PHOTO FRAME
-        ------------------------------------- */
-
-        frame.style.width = `${width}px`;
-        frame.style.height = `${height}px`;
-        frame.style.padding = `${padding}px`;
+        // Expand the framed photo to fill the viewport.
+        frame.style.width = `${frameWidth}px`;
+        frame.style.height = `${frameHeight}px`;
+        frame.style.padding = `${framePadding}px`;
 
         frame.style.borderColor =
-            `rgba(255,255,255,${0.9 - progress * 0.35})`;
-
-        /* -------------------------------------
-           PHOTO OVERLAY
-        ------------------------------------- */
+            `rgba(255, 255, 255, ${0.9 - easedProgress * 0.35})`;
 
         if (wash) {
-            wash.style.inset = `${padding}px`;
+            wash.style.inset = `${framePadding}px`;
         }
 
-        /* -------------------------------------
-           PHOTO APPEARANCE
-        ------------------------------------- */
-
+        // Gradually brighten and restore color to the photograph.
         if (photo) {
-
-            const brightness = 0.67 + progress * 0.18;
-            const grayscale = 0.72 * (1 - progress);
+            const brightness = 0.67 + easedProgress * 0.18;
+            const grayscale = 0.72 * (1 - easedProgress);
 
             photo.style.filter =
                 `grayscale(${grayscale}) brightness(${brightness}) sepia(0.08)`;
         }
 
-        /* -------------------------------------
-           HEADINGS
-        ------------------------------------- */
-
+        // Fade and move the heading as the photo expands.
         const headingOpacity = clamp(
             1 - scrollProgress / 0.38,
             0,
             1
         );
 
-        topHeading.style.opacity = headingOpacity;
+        topHeading.style.opacity = String(headingOpacity);
 
         topHeading.style.transform =
             `translateY(${-scrollProgress * 95}px)`;
 
+        // Some page versions do not include a lower heading, so it is optional.
         if (bottomHeading) {
-
-            bottomHeading.style.opacity = headingOpacity;
+            bottomHeading.style.opacity = String(headingOpacity);
 
             bottomHeading.style.transform =
                 `translateY(${scrollProgress * 95}px)`;
         }
 
-        /* -------------------------------------
-           SCROLL INDICATOR
-        ------------------------------------- */
-
+        // Fade out the scroll prompt near the beginning of the transition.
         hint.style.opacity = String(
             clamp(1 - scrollProgress / 0.12, 0, 1)
         );
@@ -605,34 +369,22 @@ function initializeWeddingHero() {
             scrollProgress > 0.1 ? "none" : "auto";
     }
 
-    /* -----------------------------------------
-       SCROLL PERFORMANCE
-    ----------------------------------------- */
+    function requestHeroUpdate() {
+        if (animationPending) return;
 
-    function requestUpdate() {
-
-        if (ticking) return;
-
-        ticking = true;
+        animationPending = true;
 
         window.requestAnimationFrame(updateHero);
     }
 
-    /* -----------------------------------------
-       REDUCED MOTION
-    ----------------------------------------- */
-
+    // Respect the visitor's reduced-motion accessibility preference.
     if (reduceMotion) {
-
         frame.style.width = "100%";
         frame.style.height = "100vh";
         frame.style.padding = "0";
 
         if (wash) wash.style.inset = "0";
-
-        if (photo) {
-            photo.style.filter = "none";
-        }
+        if (photo) photo.style.filter = "none";
 
         topHeading.style.opacity = "1";
 
@@ -641,254 +393,22 @@ function initializeWeddingHero() {
         }
 
         hint.style.display = "none";
-
         return;
     }
 
-    /* -----------------------------------------
-       EVENT LISTENERS
-    ----------------------------------------- */
-
-    window.addEventListener("scroll", requestUpdate, {
+    // Update animation while scrolling or resizing.
+    window.addEventListener("scroll", requestHeroUpdate, {
         passive: true
     });
 
-    window.addEventListener("resize", requestUpdate);
+    window.addEventListener("resize", requestHeroUpdate);
 
-    window.addEventListener("load", requestUpdate);
+    window.addEventListener("load", requestHeroUpdate);
 
-    /* -----------------------------------------
-       INITIALIZE
-    ----------------------------------------- */
-
+    // Set the correct initial appearance before the first scroll.
     updateHero();
 
-    console.log("Wedding hero animation initialized.");
-}
-
-
-    /* =====================================================
-       SMOOTH ANIMATION CALCULATION
-    ===================================================== */
-
-    function smoothStep(value) {
-
-        return value * value * (3 - 2 * value);
-
-    }
-
-
-    function clamp(value, min, max) {
-
-        return Math.min(
-            max,
-            Math.max(min, value)
-        );
-
-    }
-
-
-    /* =====================================================
-       MAIN HERO UPDATE
-    ===================================================== */
-
-    function updateHero() {
-
-        animationScheduled = false;
-
-
-        const stageTop =
-            stage.getBoundingClientRect().top + window.scrollY;
-
-        const travelDistance = Math.max(
-            1,
-            stage.offsetHeight - window.innerHeight
-        );
-
-
-        // Calculate scroll progress.
-
-        const progress = clamp(
-            (window.scrollY - stageTop) / travelDistance,
-            0,
-            1
-        );
-
-
-        const eased =
-            smoothStep(progress);
-
-
-        // Starting dimensions.
-
-        const start =
-            getStartingDimensions();
-
-
-        // Ending dimensions.
-
-        const endWidth =
-            window.innerWidth;
-
-        const endHeight =
-            window.innerHeight;
-
-
-        // Calculate current dimensions.
-
-        const currentWidth =
-            start.width +
-            (endWidth - start.width) * eased;
-
-        const currentHeight =
-            start.height +
-            (endHeight - start.height) * eased;
-
-        const currentPadding =
-            start.padding * (1 - eased);
-
-
-        /* =================================================
-           ANIMATE PHOTO FRAME
-        ================================================= */
-
-        frame.style.width =
-            `${currentWidth}px`;
-
-        frame.style.height =
-            `${currentHeight}px`;
-
-        frame.style.padding =
-            `${currentPadding}px`;
-
-
-        // Keep the frame visible throughout the animation.
-
-        const borderOpacity =
-            0.9 - (0.35 * eased);
-
-        frame.style.borderColor =
-            `rgba(255, 255, 255, ${borderOpacity})`;
-
-
-        /* =================================================
-           ANIMATE PHOTO OVERLAY
-        ================================================= */
-
-        if (wash) {
-
-            wash.style.inset =
-                `${currentPadding}px`;
-
-        }
-
-
-        /* =================================================
-           PHOTO APPEARANCE
-        ================================================= */
-
-        if (photo) {
-
-            const brightness =
-                0.67 + (0.18 * eased);
-
-            photo.style.filter =
-                `grayscale(${0.72 * (1 - eased)}) brightness(${brightness}) sepia(0.08)`;
-
-        }
-
-
-        /* =================================================
-           HEADING ANIMATION
-        ================================================= */
-
-        const headingFade =
-            clamp(1 - progress / 0.38, 0, 1);
-
-
-        topHeading.style.opacity =
-            headingFade;
-
-        bottomHeading.style.opacity =
-            headingFade;
-
-
-        // Move upper heading upward.
-
-        topHeading.style.transform =
-            `translateY(${-progress * 95}px)`;
-
-
-        // Move lower heading downward.
-
-        bottomHeading.style.transform =
-            `translateY(${progress * 95}px)`;
-
-
-        /* =================================================
-           SCROLL INDICATOR
-        ================================================= */
-
-        hint.style.opacity =
-            String(clamp(1 - progress / 0.12, 0, 1));
-
-
-        // Hide scroll indicator after animation.
-
-        hint.style.pointerEvents =
-            progress > 0.1 ? "none" : "auto";
-
-    }
-
-
-    /* =====================================================
-       REQUEST ANIMATION FRAME
-
-       Prevents excessive updates while scrolling.
-    ===================================================== */
-
-    function requestUpdate() {
-
-        if (animationScheduled) return;
-
-        animationScheduled = true;
-
-        window.requestAnimationFrame(updateHero);
-
-    }
-
-
-    /* =====================================================
-       EVENT LISTENERS
-    ===================================================== */
-
-    if (!reduceMotion) {
-
-        window.addEventListener(
-            "scroll",
-            requestUpdate,
-            { passive: true }
-        );
-
-        window.addEventListener(
-            "resize",
-            requestUpdate
-        );
-
-    }
-
-
-    /* =====================================================
-       INITIALIZE ANIMATION
-    ===================================================== */
-
-    updateHero();
-
-
-    // Recalculate after the page has completely loaded.
-
-    window.addEventListener("load", updateHero);
-
+    console.log("Wedding hero scroll animation initialized.");
 }
 
 
